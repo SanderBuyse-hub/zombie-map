@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tactical Grid</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        body { padding: 0; margin: 0; background-color: #000; }
+        #map { height: 100vh; width: 100vw; } 
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <script>
+        // 1. Parse the coordinates sent by the Python Bot in the URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const zoneParam = urlParams.get('zone');
+        const nodesParam = urlParams.get('nodes');
+
+        // 2. Initialize the Map (Defaults to Brussels if no data is sent)
+        const map = L.map('map').setView([50.8503, 4.3517], 14);
+        
+        // 3. Load the free OpenStreetMap tiles (Dark mode aesthetic can be added later)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // 4. Draw the Safe Zone
+        if (zoneParam) {
+            const zoneCoords = zoneParam.split('|').map(pair => {
+                const [lat, lon] = pair.split(',');
+                return [parseFloat(lat), parseFloat(lon)];
+            });
+            const polygon = L.polygon(zoneCoords, {
+                color: '#ff0000', 
+                weight: 3,
+                fillColor: '#ff0000', 
+                fillOpacity: 0.2
+            }).addTo(map);
+            
+            // Automatically zoom the camera to fit the safe zone perfectly
+            map.fitBounds(polygon.getBounds()); 
+        }
+
+        // 5. Drop the Node Markers
+        if (nodesParam) {
+            const nodeCoords = nodesParam.split('|').map(pair => {
+                const [lat, lon] = pair.split(',');
+                return [parseFloat(lat), parseFloat(lon)];
+            });
+            nodeCoords.forEach(coord => {
+                L.marker(coord).addTo(map);
+            });
+        }
+    </script>
+</body>
+</html>
