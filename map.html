@@ -16,21 +16,20 @@
     <div id="map"></div>
 
     <script>
-        // 1. Parse the coordinates sent by the Python Bot in the URL
+        // 1. Parse the coordinates sent by the Python Bot
         const urlParams = new URLSearchParams(window.location.search);
         const zoneParam = urlParams.get('zone');
         const nodesParam = urlParams.get('nodes');
+        const humansParam = urlParams.get('humans'); // Look for human radar blips
 
-        // 2. Initialize the Map (Defaults to Brussels if no data is sent)
         const map = L.map('map').setView([50.8503, 4.3517], 14);
         
-        // 3. Load the free OpenStreetMap tiles (Dark mode aesthetic can be added later)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        // 4. Draw the Safe Zone
+        // 2. Draw the Safe Zone (Red Transparent Polygon)
         if (zoneParam) {
             const zoneCoords = zoneParam.split('|').map(pair => {
                 const [lat, lon] = pair.split(',');
@@ -40,14 +39,13 @@
                 color: '#ff0000', 
                 weight: 3,
                 fillColor: '#ff0000', 
-                fillOpacity: 0.2
+                fillOpacity: 0.15
             }).addTo(map);
             
-            // Automatically zoom the camera to fit the safe zone perfectly
             map.fitBounds(polygon.getBounds()); 
         }
 
-        // 5. Drop the Node Markers
+        // 3. Draw the GPS Nodes (Standard Blue Pins)
         if (nodesParam) {
             const nodeCoords = nodesParam.split('|').map(pair => {
                 const [lat, lon] = pair.split(',');
@@ -55,6 +53,24 @@
             });
             nodeCoords.forEach(coord => {
                 L.marker(coord).addTo(map);
+            });
+        }
+
+        // 4. Draw the Detected Humans (Solid Red Radar Circles)
+        if (humansParam) {
+            const humanCoords = humansParam.split('|').map(pair => {
+                const [lat, lon] = pair.split(',');
+                return [parseFloat(lat), parseFloat(lon)];
+            });
+            humanCoords.forEach(coord => {
+                L.circleMarker(coord, {
+                    radius: 8,
+                    fillColor: "#ff0000",
+                    color: "#000",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                }).addTo(map);
             });
         }
     </script>
